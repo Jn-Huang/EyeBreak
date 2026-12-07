@@ -234,6 +234,57 @@ final class SchedulerTests: XCTestCase {
         XCTAssertEqual(h.awayCredits, 0)
     }
 
+    // MARK: Apps that keep the camera on (Posture)
+
+    func testPostureCameraDoesNotHoldBreaks() {
+        let h = Harness(Settings())
+        h.signals.cameraInUse = true
+        h.signals.runningApps = ["local.posture"]
+        h.run(20 * 60)
+        XCTAssertNil(h.s.pauseReason)
+        XCTAssertEqual(h.time(of: .breakStarted(.short, duration: 20)), 20 * 60, "a break after 20 min of screen time")
+    }
+
+    func testIdleIsAwayWhilePostureHasTheCamera() {
+        let h = Harness(cfg { $0.awayThreshold = 15 })
+        h.signals.cameraInUse = true
+        h.signals.runningApps = ["local.posture"]
+        h.run(30)
+        h.run(25, idleGrows: true) // hands off from t=31; away from t=45
+        XCTAssertEqual(h.s.phase, .away)
+        XCTAssertEqual(h.time(of: .awayCredited(.short)), 50)
+        XCTAssertEqual(h.s.accrued, 0, "time away is not screen time")
+    }
+
+    func testCameraWithoutAnAlwaysOnAppStillHoldsBreaks() {
+        let h = Harness(cfg())
+        h.signals.cameraInUse = true
+        h.signals.runningApps = ["com.example.notes"]
+        h.run(70)
+        XCTAssertEqual(h.s.phase, .deferred)
+        XCTAssertEqual(h.s.pauseReason?.kind, .camera)
+
+        var s = Signals()
+        s.cameraInUse = true
+        s.runningApps = ["local.posture"]
+        XCTAssertEqual(smartPauseReason(s, cfg { $0.ignoredCameraApps = [] })?.kind, .camera, "the list is a setting")
+    }
+
+    func testCallWithPostureRunningStillHoldsBreaks() {
+        let h = Harness(cfg())
+        h.signals.cameraInUse = true
+        h.signals.runningApps = ["local.posture", "us.zoom.xos"]
+        h.signals.audioClients = [zoomMic]
+        h.run(70)
+        XCTAssertEqual(h.s.phase, .deferred)
+        XCTAssertEqual(h.s.pauseReason, PauseReason(.call, "zoom.us"))
+
+        h.signals.audioClients = [zoomMuted]
+        XCTAssertEqual(smartPauseReason(h.signals, cfg())?.kind, .call, "muted call")
+        h.signals.audioClients = [AudioClient(bundleID: "com.google.Chrome.helper", name: "Chrome Helper", input: true, output: true)]
+        XCTAssertEqual(smartPauseReason(h.signals, cfg())?.kind, .call, "browser call")
+    }
+
     // MARK: Typing
 
     func testWaitsForTypingPauseThenBreaks() {
@@ -420,6 +471,7 @@ final class SchedulerTests: XCTestCase {
         let s = Settings.decode(data)
         XCTAssertEqual(s.workInterval, 600)
         XCTAssertEqual(s.shortBreakDuration, Settings().shortBreakDuration)
+        XCTAssertEqual(s.ignoredCameraApps, ["local.posture"], "older saves get the new default")
         XCTAssertEqual(Settings.decode(Data("garbage".utf8)), Settings())
         let round = Settings.decode(try! JSONEncoder().encode(cfg()))
         XCTAssertEqual(round, cfg())

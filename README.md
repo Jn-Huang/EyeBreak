@@ -9,7 +9,8 @@ A small macOS menu bar app that reminds you to rest your eyes.
 - **A break every 20 minutes.** After 20 minutes of screen time, a full-screen break asks
   you to rest your eyes for 20 seconds.
 - **No breaks during meetings.** While you are on a call, even a muted one, the break
-  waits. It comes after the call ends.
+  waits. It comes after the call ends. The camera that
+  [Posture](https://github.com/Jn-Huang/Posture) keeps on doesn't count as a call.
 
 ## Install
 

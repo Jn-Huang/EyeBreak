@@ -82,6 +82,15 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            Section {
+                AppList(ids: $m.s.ignoredCameraApps)
+            } header: {
+                Text("Ignore the camera while these apps are running")
+            } footer: {
+                Text("For apps that keep the camera on all the time, like Posture. Calls are still caught by the microphone.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
             Section("Typing and time away") {
                 Toggle("Wait for a pause in typing", isOn: $m.s.waitWhileTyping)
                 Toggle("Time away counts as a break", isOn: $m.s.creditAwayTime)
@@ -151,7 +160,7 @@ struct AppList: View {
 
     static func runningApps() -> [(id: String, name: String)] {
         NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != Bundle.main.bundleIdentifier }
+            .filter { $0.activationPolicy != .prohibited && $0.bundleIdentifier != Bundle.main.bundleIdentifier }
             .compactMap { app in app.bundleIdentifier.map { ($0, app.localizedName ?? $0) } }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }

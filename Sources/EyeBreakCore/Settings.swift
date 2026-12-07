@@ -31,6 +31,9 @@ public struct Settings: Codable, Equatable {
     public var focusApps: [String] = []
     /// Bundle IDs whose microphone use should not count as a call (e.g. dictation tools).
     public var ignoredMicApps: [String] = []
+    /// Bundle IDs of apps that keep the camera on all the time (e.g. Posture). While one is
+    /// running, the camera being on does not hold breaks.
+    public var ignoredCameraApps: [String] = ["local.posture"]
     /// After a Smart Pause ends, wait this long before the heads-up (lets you wrap up, ignores flicker).
     public var resumeDelay: TimeInterval = 30
 

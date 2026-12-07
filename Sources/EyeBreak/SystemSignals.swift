@@ -19,6 +19,9 @@ enum SystemSignals {
         s.screenLocked = isScreenLocked()
         s.micInUse = anyInputDeviceRunning()
         s.cameraInUse = anyCameraRunning()
+        if s.cameraInUse {
+            s.runningApps = NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)
+        }
         let front = NSWorkspace.shared.frontmostApplication
         let frontID = front?.bundleIdentifier
         s.audioClients = audioClients(checkInput: s.micInUse) { id in

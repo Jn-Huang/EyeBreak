@@ -27,6 +27,8 @@ public struct Signals: Equatable {
     /// Device-level fallback: some microphone is running (used if per-app info is unavailable).
     public var micInUse = false
     public var cameraInUse = false
+    /// Bundle IDs of running apps. Only read while the camera is on.
+    public var runningApps: [String] = []
     public var frontmostBundleID: String?
     public var frontmostName: String?
     public var frontmostFullscreen = false
@@ -77,7 +79,10 @@ public func smartPauseReason(_ s: Signals, _ cfg: Settings, ownBundleID: String?
             return PauseReason(.call, "Microphone")
         }
     }
-    if cfg.pauseWhenCameraOn && s.cameraInUse {
+    // The camera API can't say which app has the camera, so while an app that keeps it on all
+    // the time is running, the camera says nothing about a call. Calls still show up as audio.
+    let cameraKeptOn = s.runningApps.contains { id in cfg.ignoredCameraApps.contains { bundle(id, belongsTo: $0) } }
+    if cfg.pauseWhenCameraOn && s.cameraInUse && !cameraKeptOn {
         return PauseReason(.camera, "Camera")
     }
     if let front = s.frontmostBundleID {
